@@ -5,6 +5,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <queue>
 #include <string>
 #include <vector>
 
@@ -46,7 +47,7 @@ namespace CpuCore {
             };
         }
 
-        std::vector<Process> enterCustomProcesses() {
+        std::vector<Process> enterCustomProcesses(bool askPriority) {
             const int count = readIntInRange("Enter number of processes (1-15): ", 1, 15);
             std::vector<Process> processes;
             processes.reserve(static_cast<std::size_t>(count));
@@ -58,13 +59,15 @@ namespace CpuCore {
                 std::cout << UI::CYAN << "\n--- Process " << p.name << " ---\n" << UI::RESET;
                 p.arrivalTime = readIntInRange("  Arrival Time (>= 0): ", 0, 10000);
                 p.burstTime = readIntInRange("  Burst Time   (>= 1): ", 1, 10000);
-                p.priority = 0;
+                p.priority = askPriority
+                    ? readIntInRange("  Priority (1 = highest, 1-100): ", 1, 100)
+                    : 0;
                 processes.push_back(p);
             }
             return processes;
         }
 
-        std::vector<Process> loadProcessesMenu() {
+        std::vector<Process> loadProcessesMenu(bool askPriority = false) {
             std::cout << "\n" << UI::BOLD << "Process Input Source:\n" << UI::RESET
                       << "1. Load Preset Sample Set (5 processes)\n"
                       << "2. Enter Custom Processes\n";
@@ -73,7 +76,7 @@ namespace CpuCore {
                 std::cout << UI::GREEN << "Loaded preset sample set (P1-P5).\n" << UI::RESET;
                 return getPresetProcesses();
             }
-            return enterCustomProcesses();
+            return enterCustomProcesses(askPriority);
         }
 
     } // namespace
@@ -188,6 +191,148 @@ namespace CpuCore {
         return result;
     }
 
+    ScheduleResult runPriority(std::vector<Process> processes) {
+        ScheduleResult result;
+        if (processes.empty()) {
+            return result;
+        }
+
+        const std::size_t n = processes.size();
+        std::vector<bool> done(n, false);
+        std::size_t completedCount = 0;
+        int currentTime = 0;
+        long long totalWT = 0;
+        long long totalTAT = 0;
+
+        while (completedCount < n) {
+            int bestIdx = -1;
+            int earliestNextArrival = std::numeric_limits<int>::max();
+
+            for (std::size_t i = 0; i < n; ++i) {
+                if (done[i]) {
+                    continue;
+                }
+                if (processes[i].arrivalTime <= currentTime) {
+                    const int idx = static_cast<int>(i);
+                    // Lower priority value = higher scheduling priority.
+                    if (bestIdx == -1 ||
+                        processes[idx].priority < processes[bestIdx].priority ||
+                        (processes[idx].priority == processes[bestIdx].priority &&
+                         (processes[idx].arrivalTime < processes[bestIdx].arrivalTime ||
+                          (processes[idx].arrivalTime == processes[bestIdx].arrivalTime &&
+                           processes[idx].id < processes[bestIdx].id)))) {
+                        bestIdx = idx;
+                    }
+                } else {
+                    earliestNextArrival = std::min(earliestNextArrival, processes[i].arrivalTime);
+                }
+            }
+
+            if (bestIdx == -1) {
+                result.timeline.push_back({"IDLE", currentTime, earliestNextArrival, true});
+                currentTime = earliestNextArrival;
+                continue;
+            }
+
+            auto& p = processes[static_cast<std::size_t>(bestIdx)];
+            const int startTime = currentTime;
+            const int completionTime = startTime + p.burstTime;
+
+            p.turnaroundTime = completionTime - p.arrivalTime;
+            p.waitingTime = p.turnaroundTime - p.burstTime;
+            p.remainingTime = 0;
+
+            totalWT += p.waitingTime;
+            totalTAT += p.turnaroundTime;
+
+            result.timeline.push_back({p.name, startTime, completionTime, false});
+            currentTime = completionTime;
+            done[static_cast<std::size_t>(bestIdx)] = true;
+            ++completedCount;
+        }
+
+        const auto count = static_cast<double>(n);
+        result.avgWaitingTime = static_cast<double>(totalWT) / count;
+        result.avgTurnaroundTime = static_cast<double>(totalTAT) / count;
+        result.processes = std::move(processes);
+        return result;
+    }
+
+    ScheduleResult runRoundRobin(std::vector<Process> processes, int timeQuantum) {
+        ScheduleResult result;
+        if (processes.empty() || timeQuantum <= 0) {
+            return result;
+        }
+
+        std::stable_sort(processes.begin(), processes.end(), [](const Process& a, const Process& b) {
+            if (a.arrivalTime != b.arrivalTime) {
+                return a.arrivalTime < b.arrivalTime;
+            }
+            return a.id < b.id;
+        });
+
+        const std::size_t n = processes.size();
+        for (auto& p : processes) {
+            p.remainingTime = p.burstTime;
+        }
+
+        std::queue<std::size_t> readyQueue;
+        std::size_t nextArrivalIdx = 0;
+        std::size_t completedCount = 0;
+        int currentTime = 0;
+        long long totalWT = 0;
+        long long totalTAT = 0;
+
+        auto enqueueArrived = [&](int upToTime) {
+            while (nextArrivalIdx < n && processes[nextArrivalIdx].arrivalTime <= upToTime) {
+                readyQueue.push(nextArrivalIdx);
+                ++nextArrivalIdx;
+            }
+        };
+
+        enqueueArrived(currentTime);
+
+        while (completedCount < n) {
+            if (readyQueue.empty()) {
+                const int nextArrival = processes[nextArrivalIdx].arrivalTime;
+                result.timeline.push_back({"IDLE", currentTime, nextArrival, true});
+                currentTime = nextArrival;
+                enqueueArrived(currentTime);
+                continue;
+            }
+
+            const std::size_t idx = readyQueue.front();
+            readyQueue.pop();
+
+            auto& p = processes[idx];
+            const int slice = std::min(timeQuantum, p.remainingTime);
+            const int startTime = currentTime;
+            currentTime += slice;
+            p.remainingTime -= slice;
+
+            result.timeline.push_back({p.name, startTime, currentTime, false});
+
+            // Enqueue newly arrived processes before re-queuing the current process.
+            enqueueArrived(currentTime);
+
+            if (p.remainingTime > 0) {
+                readyQueue.push(idx);
+            } else {
+                p.turnaroundTime = currentTime - p.arrivalTime;
+                p.waitingTime = p.turnaroundTime - p.burstTime;
+                totalWT += p.waitingTime;
+                totalTAT += p.turnaroundTime;
+                ++completedCount;
+            }
+        }
+
+        const auto count = static_cast<double>(n);
+        result.avgWaitingTime = static_cast<double>(totalWT) / count;
+        result.avgTurnaroundTime = static_cast<double>(totalTAT) / count;
+        result.processes = std::move(processes);
+        return result;
+    }
+
     void printGanttChart(const std::vector<GanttSegment>& timeline) {
         if (timeline.empty()) {
             std::cout << UI::YELLOW << "No timeline data to display.\n" << UI::RESET;
@@ -254,19 +399,21 @@ namespace CpuCore {
                   << std::left
                   << std::setw(6)  << "PID"
                   << std::setw(10) << "Process"
+                  << std::setw(8)  << "PRI"
                   << std::setw(8)  << "AT"
                   << std::setw(8)  << "BT"
                   << std::setw(8)  << "CT"
                   << std::setw(8)  << "TAT"
                   << std::setw(8)  << "WT"
                   << UI::RESET << "\n";
-        std::cout << std::string(56, '-') << "\n";
+        std::cout << std::string(64, '-') << "\n";
 
         for (const auto& p : result.processes) {
             const int completionTime = p.arrivalTime + p.turnaroundTime;
             std::cout << std::left
                       << std::setw(6)  << p.id
                       << std::setw(10) << p.name
+                      << std::setw(8)  << p.priority
                       << std::setw(8)  << p.arrivalTime
                       << std::setw(8)  << p.burstTime
                       << std::setw(8)  << completionTime
@@ -275,7 +422,7 @@ namespace CpuCore {
                       << "\n";
         }
 
-        std::cout << std::string(56, '-') << "\n";
+        std::cout << std::string(64, '-') << "\n";
         std::cout << std::fixed << std::setprecision(2)
                   << UI::GREEN << UI::BOLD
                   << "Average Turnaround Time : " << result.avgTurnaroundTime << "\n"
@@ -294,14 +441,14 @@ namespace CpuCore {
             std::cout << UI::CYAN << UI::BOLD << "--- Cognitive Core Sub-Menu ---\n" << UI::RESET
                       << "1. Run FCFS (First-Come, First-Served)\n"
                       << "2. Run SJF (Shortest Job First - Non-Preemptive)\n"
-                      << "3. Priority Scheduling\n"
-                      << "4. Round Robin\n"
+                      << "3. Run Priority Scheduling (Non-Preemptive)\n"
+                      << "4. Run Round Robin\n"
                       << "0. Return to Main Terminal\n";
 
             choice = readIntInRange("Select algorithm (0-4): ", 0, 4);
 
-            auto runAndDisplay = [](ScheduleResult (*scheduler)(std::vector<Process>)) {
-                auto processes = loadProcessesMenu();
+            auto runAndDisplay = [](ScheduleResult (*scheduler)(std::vector<Process>), bool askPriority = false) {
+                auto processes = loadProcessesMenu(askPriority);
                 const ScheduleResult result = scheduler(std::move(processes));
                 printGanttChart(result.timeline);
                 printResultsTable(result);
@@ -315,11 +462,16 @@ namespace CpuCore {
                     runAndDisplay(runSJF);
                     break;
                 case 3:
-                    std::cout << UI::YELLOW << "Priority Scheduling: Coming in Week 2.\n\n" << UI::RESET;
+                    runAndDisplay(runPriority, true);
                     break;
-                case 4:
-                    std::cout << UI::YELLOW << "Round Robin: Coming in Week 2.\n\n" << UI::RESET;
+                case 4: {
+                    auto processes = loadProcessesMenu();
+                    const int quantum = readIntInRange("Enter Time Quantum (>= 1): ", 1, 10000);
+                    const ScheduleResult result = runRoundRobin(std::move(processes), quantum);
+                    printGanttChart(result.timeline);
+                    printResultsTable(result);
                     break;
+                }
                 case 0:
                     std::cout << UI::GREEN << "Returning to Main Terminal...\n\n" << UI::RESET;
                     break;

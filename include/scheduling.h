@@ -24,6 +24,8 @@ namespace CpuCore {
 
     ScheduleResult runFCFS(std::vector<Process> processes);
     ScheduleResult runSJF(std::vector<Process> processes);
+    ScheduleResult runPriority(std::vector<Process> processes);
+    ScheduleResult runRoundRobin(std::vector<Process> processes, int timeQuantum);
     void printGanttChart(const std::vector<GanttSegment>& timeline);
     void printResultsTable(const ScheduleResult& result);
 
