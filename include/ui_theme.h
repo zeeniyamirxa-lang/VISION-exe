@@ -107,19 +107,18 @@ namespace UI {
     inline void drawVisionCore(int integrity) {
         if (integrity >= 100) {
             std::cout << CYAN << BOLD
-                      << "         . ░▒▓▒░ .         " << GREEN << "  [CORE: STABILIZED]\n" << CYAN
-                      << "       ░▒  ▄███▄  ▒░       " << RESET << DIM << "  Neural Matrix : SYNCED\n" << CYAN << BOLD
-                      << "      ▒░ ▄██" << GOLD << "███" << CYAN << "██▄ ░▒      " << GREEN << "  Kernel Pulse  : OPTIMAL\n" << CYAN
-                      << "       ░▒  ▀███▀  ▒░       " << RESET << DIM << "  Threat Level  : 0.00%\n" << CYAN << BOLD
-                      << "         ' ░▒▓▒░ '         " << RESET << "\n";
+                      << "┌─────────────────────────┐  " << GREEN << "[CORE: STABILIZED]\n" << CYAN
+                      << "│  " << WHITE << "SIGNAL : " << GREEN << "─────────────  " << CYAN << "│  " << RESET << DIM << "Neural Matrix : SYNCED\n" << CYAN << BOLD
+                      << "│  " << WHITE << "STATUS : " << GREEN << "OPTIMAL        " << CYAN << "│  " << GREEN << "Kernel Pulse  : OPTIMAL\n" << CYAN
+                      << "└─────────────────────────┘  " << RESET << DIM << "Threat Level  : 0.00%\n" << RESET;
         } else {
-            const std::string glitch = (integrity >= 50) ? YELLOW : MAGENTA;
+            const std::string statusText = (integrity >= 50) ? "RECOVERING    " : "CRITICAL      ";
+            const std::string& statusColor = (integrity >= 50) ? YELLOW : RED;
             std::cout << RED << BOLD
-                      << "         . ░▒▓▒░ .         " << RED << "  [CORE: FRACTURED]\n"
-                      << "       ░▒  ▄█" << glitch << "▓" << RED << "█▄  ▒░       " << RESET << DIM << "  Kernel Signal : UNSTABLE\n" << RED << BOLD
-                      << "      ▒░ ▄█" << glitch << "░█▓█░" << RED << "█▄ ░▒      " << YELLOW << "  Recovery Mode : ACTIVE\n" << RED << BOLD
-                      << "       ░▒  ▀█" << glitch << "▓" << RED << "█▀  ▒░       " << RESET << DIM << "  Integrity     : " << integrity << "%\n" << RED << BOLD
-                      << "         ' ░▒▓▒░ '         " << RESET << "\n";
+                      << "┌─────────────────────────┐  " << RED << "[CORE: FRACTURED]\n"
+                      << "│  " << WHITE << "SIGNAL : " << YELLOW << "─╱╲──╱╲─╱──   " << RED << "│  " << RESET << DIM << "Kernel Signal : UNSTABLE\n" << RED << BOLD
+                      << "│  " << WHITE << "STATUS : " << statusColor << statusText << RED << "│  " << YELLOW << "Recovery Mode : ACTIVE\n" << RED << BOLD
+                      << "└─────────────────────────┘  " << RESET << DIM << "Integrity     : " << integrity << "%\n" << RESET;
         }
     }
 
@@ -219,50 +218,47 @@ namespace UI {
         typePrint("Synthezoid memory sectors fragmented. Contiguous allocation critical.\n", 18);
 
         std::cout << YELLOW << BOLD << "[Dum-E]       " << RESET << RED;
-        typePrint("[WHIRRS IN PANIC] Circular resource hold trapped in logic matrix. Deadlock active!\n", 18);
+        typePrint("Circular resource hold trapped in logic matrix. Deadlock active!\n", 18);
 
         std::cout << GREEN << BOLD << "[U]           " << RESET << RED;
-        typePrint("[FRANTIC SERVO BEEPS] Neural threads colliding! Race conditions corrupting registers!\n", 18);
+        typePrint("Neural threads colliding! Race conditions corrupting registers!\n", 18);
 
         std::cout << RESET;
         sleepMs(1400);
         playEdithWave();
     }
 
-    inline void drawBigVisionHologram() {
-        const std::string deepBlue = "\033[38;2;30;144;255m";
-        const std::string holoCyan = "\033[38;2;90;235;255m";
-        const std::string coreGlow = "\033[38;2;220;250;255m";
-
-        std::cout << deepBlue << BOLD
-                  << "                     . · ░ ▒ ▓ █ ▓ ▒ ░ · .\n"
-                  << "                 · ░ ▒ ▓ ╱ │ ╲ * ╱ │ ╲ ▓ ▒ ░ ·\n" << holoCyan
-                  << "               ░ ▒ ▓ ╱   · ░ ▒ ▓ ▒ ░ ·   ╲ ▓ ▒ ░\n"
-                  << "              ▒ ▓ ─ ·  ░ ▒ ▓ " << coreGlow << "█ ✦ █" << holoCyan << " ▓ ▒ ░  · ─ ▓ ▒\n"
-                  << "             ▒ ▓ │  ░ ▒ ▓ " << coreGlow << "█ ✦ " << GOLD << "★" << coreGlow << " ✦ █" << holoCyan << " ▓ ▒ ░  │ ▓ ▒\n"
-                  << "              ▒ ▓ ─ ·  ░ ▒ ▓ " << coreGlow << "█ ✦ █" << holoCyan << " ▓ ▒ ░  · ─ ▓ ▒\n"
-                  << "               ░ ▒ ▓ ╲   · ░ ▒ ▓ ▒ ░ ·   ╱ ▓ ▒ ░\n" << deepBlue
-                  << "                 · ░ ▒ ▓ ╲ │ ╱ * ╲ │ ╱ ▓ ▒ ░ ·\n"
-                  << "                     ' · ░ ▒ ▓ █ ▓ ▒ ░ · '\n" << RESET;
+    inline void drawBigVisionOnlineBanner() {
+        std::cout << CYAN << BOLD
+                  << "             █   █ ███ ▄███ ███ ▄███▄ █   █\n"
+                  << "             █   █  █  █▄▄▄  █  █   █ ██  █\n"
+                  << "             █   █  █     █  █  █   █ █ █ █\n"
+                  << "              █ █   █  █  █  █  █   █ █  ██\n"
+                  << "               █   ███ ▀██▀ ███ ▀███▀ █   █\n\n" << GREEN
+                  << "  ███ ▄██   ██▄  ▄█▄  ▄██ █ █   ▄███▄ █   █ █   ███ █   █ ███\n"
+                  << "   █  █▄▄   █▄▀  █▄█ █    ██▄   █   █ ██  █ █    █  ██  █ █▄▄\n"
+                  << "   █    █   █ █  █ █ █    █ █   █   █ █ █ █ █    █  █ █ █ █\n"
+                  << "  ███ ██▀   ██▀  █ █  ▀██ █ █   ▀███▀ █  ██ ███ ███ █  ██ ███\n"
+                  << RESET;
     }
 
     inline void playVisionRestored() {
         for (int frame = 0; frame < 3; ++frame) {
             clearScreen();
-            std::cout << CYAN << BOLD
+            std::cout << GREEN << BOLD
                       << "╔══════════════════════════════════════════════════════════════════╗\n"
                       << "║       E.D.I.T.H. HANDOFF COMPLETE // VISION.exe ONLINE           ║\n"
                       << "╚══════════════════════════════════════════════════════════════════╝\n"
                       << RESET << "\n";
-            drawBigVisionHologram();
-            std::cout << "\n          ";
+            drawBigVisionOnlineBanner();
+            std::cout << "\n  ";
             drawIntegrityBar(100);
             std::cout << "\n";
             if (frame == 2) {
-                std::cout << "          " << CYAN << BOLD << "[VISION.exe]: " << RESET << WHITE << BOLD;
+                std::cout << "  " << CYAN << BOLD << "[VISION.exe]: " << RESET << WHITE << BOLD;
                 typePrint("\"Thank you, E.D.I.T.H. I am back online.\"\n" + RESET, 20);
             } else {
-                std::cout << "          " << CYAN << ">>> Reconstructing Vision holographic matrix...\n" << RESET << std::flush;
+                std::cout << "  " << CYAN << ">>> Bringing VISION.exe core back online...\n" << RESET << std::flush;
             }
             sleepMs(450);
         }
