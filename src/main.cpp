@@ -6,6 +6,7 @@
 #include "memory.h"
 #include "deadlock.h"
 #include "sync.h"
+#include "crisis_loader.h"
 
 namespace {
 
@@ -86,7 +87,8 @@ namespace {
         std::cout << UI::CYAN
                   << "╠══════════════════════════════════════════════════════════════════════╣\n"
                   << "║ " << UI::YELLOW << "5. Replay Crisis Broadcast                                          " << UI::CYAN << " ║\n"
-                  << "║ " << UI::DIM << "0. Exit Terminal                                                    " << UI::RESET << UI::CYAN << " ║\n"
+                  << "║ " << UI::GOLD   << "6. Load Pluggable Crisis File (.json)                               " << UI::CYAN << " ║\n"
+                  << "║ " << UI::DIM    << "0. Exit Terminal                                                    " << UI::RESET << UI::CYAN << " ║\n"
                   << "╚══════════════════════════════════════════════════════════════════════╝\n"
                   << UI::RESET;
     }
@@ -98,12 +100,17 @@ namespace {
 
 } // namespace
 
-int main() {
+int main(int argc, char* argv[]) {
     bool cpuFixed = false;
     bool memFixed = false;
     bool deadlockFixed = false;
     bool syncFixed = false;
     bool restoredShown = false;
+
+    if (argc >= 3 && std::string(argv[1]) == "--crisis") {
+        bool ok = CrisisLoader::runFile(argv[2], cpuFixed, memFixed, deadlockFixed, syncFixed);
+        return ok ? 0 : 1;
+    }
 
     UI::playCrisisIntro();
 
@@ -112,7 +119,7 @@ int main() {
         const int integrity = (cpuFixed + memFixed + deadlockFixed + syncFixed) * 25;
         printDashboard(cpuFixed, memFixed, deadlockFixed, syncFixed, integrity);
 
-        std::cout << "\n" << UI::WHITE << UI::BOLD << "Select subsystem (0-5): " << UI::RESET;
+        std::cout << "\n" << UI::WHITE << UI::BOLD << "Select subsystem (0-6): " << UI::RESET;
 
         if (!(std::cin >> choice)) {
             if (std::cin.eof()) {
@@ -120,7 +127,7 @@ int main() {
             }
             std::cin.clear();
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            std::cout << UI::RED << "Invalid input. Enter a number 0-5.\n" << UI::RESET;
+            std::cout << UI::RED << "Invalid input. Enter a number 0-6.\n" << UI::RESET;
             UI::sleepMs(550);
             continue;
         }
@@ -150,11 +157,17 @@ int main() {
             case 5:
                 UI::playCrisisIntro();
                 break;
+            case 6:
+                CrisisLoader::run(cpuFixed, memFixed, deadlockFixed, syncFixed);
+                if (cpuFixed && memFixed && deadlockFixed && syncFixed) {
+                    restoredShown = true;
+                }
+                break;
             case 0:
                 std::cout << UI::GREEN << UI::BOLD << "Shutting down VISION.exe...\n" << UI::RESET;
                 break;
             default:
-                std::cout << UI::RED << "Invalid option. Enter a number 0-5.\n" << UI::RESET;
+                std::cout << UI::RED << "Invalid option. Enter a number 0-6.\n" << UI::RESET;
                 UI::sleepMs(550);
                 break;
         }

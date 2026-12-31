@@ -1,0 +1,34 @@
+{
+  "scenario_id": "CRISIS-03-DEADLOCK-RAG",
+  "title": "Three-Process Circular Wait Deadlock",
+  "target_module": "DeadlockCore",
+  "description": "Three processes form a closed cycle in the Resource Allocation Graph, halting all three subsystems.",
+  "initial_broken_state": {
+    "processes": ["P1", "P2", "P3"],
+    "resources": ["R1", "R2", "R3"],
+    "allocations_R_to_P": [
+      { "resource": "R1", "process": "P2" },
+      { "resource": "R2", "process": "P3" },
+      { "resource": "R3", "process": "P1" }
+    ],
+    "requests_P_to_R": [
+      { "process": "P1", "resource": "R1" },
+      { "process": "P2", "resource": "R2" },
+      { "process": "P3", "resource": "R3" }
+    ]
+  },
+  "fault_condition": {
+    "symptom": "Cycle detected in Resource Allocation Graph.",
+    "has_deadlock": true,
+    "cycle_path": ["P1", "R1", "P2", "R2", "P3", "R3", "P1"],
+    "status": "FAIL"
+  },
+  "expected_recovery": {
+    "valid_actions": [
+      { "action": "recoverByTermination", "target": "P1" },
+      { "action": "recoverByPreemption", "target": "R1" }
+    ],
+    "target_has_deadlock": false,
+    "status": "PASS"
+  }
+}

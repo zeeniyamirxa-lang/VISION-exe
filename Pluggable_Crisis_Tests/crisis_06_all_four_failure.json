@@ -1,0 +1,63 @@
+{
+  "scenario_id": "CRISIS-06-ALL-FOUR",
+  "title": "Total System Meltdown — All 4 Modules Failing (0% -> 100%)",
+  "target_module": "AllSubsystems",
+  "description": "Every subsystem reports a critical fault: CPU convoy, Memory Worst-Fit waste, 3-process RAG deadlock, and unprotected thread race.",
+  "system_integrity_before": 0,
+  "modules": {
+    "CpuCore": {
+      "status": "FAIL",
+      "initial_broken_state": {
+        "algorithm": "FCFS",
+        "time_quantum": 0,
+        "processes": [
+          { "id": 1, "name": "P1_Heavy", "arrivalTime": 0, "burstTime": 10, "priority": 3 },
+          { "id": 2, "name": "P2_Ping",  "arrivalTime": 0, "burstTime": 1,  "priority": 1 },
+          { "id": 3, "name": "P3_Flush", "arrivalTime": 0, "burstTime": 2,  "priority": 2 }
+        ]
+      },
+      "expected_recovery": {
+        "recommended_time_quantum": 2,
+        "max_allowed_avg_waiting_time": 3.5
+      }
+    },
+    "MemoryCore": {
+      "status": "FAIL",
+      "initial_broken_state": {
+        "allocation_strategy": "WorstFit",
+        "free_blocks": [100, 600, 320],
+        "incoming_request": { "processId": 1, "requestedSize": 300 }
+      },
+      "fault_condition": {
+        "subsequent_request": { "processId": 2, "requestedSize": 500 }
+      },
+      "expected_recovery": {
+        "max_allowed_block_waste": 50
+      }
+    },
+    "DeadlockCore": {
+      "status": "FAIL",
+      "initial_broken_state": {
+        "allocations_R_to_P": [
+          { "resource": "R1", "process": "P2" },
+          { "resource": "R2", "process": "P3" },
+          { "resource": "R3", "process": "P1" }
+        ],
+        "requests_P_to_R": [
+          { "process": "P1", "resource": "R1" },
+          { "process": "P2", "resource": "R2" },
+          { "process": "P3", "resource": "R3" }
+        ]
+      }
+    },
+    "SyncCore": {
+      "status": "FAIL",
+      "initial_broken_state": {
+        "sync_mode": "Unprotected",
+        "worker_count": 4,
+        "increments_per_worker": 10000
+      }
+    }
+  },
+  "system_integrity_after_fix": 100
+}

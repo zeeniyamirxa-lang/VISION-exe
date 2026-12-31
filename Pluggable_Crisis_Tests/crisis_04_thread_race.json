@@ -1,0 +1,24 @@
+{
+  "scenario_id": "CRISIS-04-SYNC-RACE",
+  "title": "Concurrent Shared Counter Race Condition",
+  "target_module": "SyncCore",
+  "description": "Four worker threads increment a shared counter 10,000 times each without mutual exclusion, causing lost updates.",
+  "initial_broken_state": {
+    "sync_mode": "Unprotected",
+    "worker_count": 4,
+    "increments_per_worker": 10000,
+    "expected_total": 40000
+  },
+  "fault_condition": {
+    "symptom": "Non-atomic read-modify-write interleaving causes lost operations.",
+    "actual_total_less_than": 40000,
+    "lost_operations_greater_than": 0,
+    "status": "FAIL"
+  },
+  "expected_recovery": {
+    "valid_modes": ["Mutex", "Semaphore"],
+    "expected_actual_total": 40000,
+    "expected_lost_operations": 0,
+    "status": "PASS"
+  }
+}

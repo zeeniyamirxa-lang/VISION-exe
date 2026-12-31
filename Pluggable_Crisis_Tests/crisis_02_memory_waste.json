@@ -1,0 +1,32 @@
+{
+  "scenario_id": "CRISIS-02-MEM-WASTE",
+  "title": "Memory Fragmentation & Excessive Block Waste",
+  "target_module": "MemoryCore",
+  "description": "An incoming 300-unit process is placed into a 600-unit block by Worst Fit, wasting 300 units and blocking larger future allocations.",
+  "initial_broken_state": {
+    "allocation_strategy": "WorstFit",
+    "free_blocks": [
+      { "blockId": 1, "startAddress": 0,   "size": 100, "isFree": true },
+      { "blockId": 2, "startAddress": 100, "size": 600, "isFree": true },
+      { "blockId": 3, "startAddress": 700, "size": 320, "isFree": true }
+    ],
+    "incoming_request": {
+      "processId": 1,
+      "requestedSize": 300
+    }
+  },
+  "fault_condition": {
+    "symptom": "Worst Fit consumes the 600-unit block, leaving 300 units fragmented and failing a subsequent 500-unit request.",
+    "wasted_space_in_chosen_block": 300,
+    "subsequent_request": { "processId": 2, "requestedSize": 500, "allocated": false },
+    "status": "FAIL"
+  },
+  "expected_recovery": {
+    "valid_strategy": "BestFit",
+    "chosen_block_id": 3,
+    "max_allowed_block_waste": 50,
+    "expected_waste": 20,
+    "subsequent_request_allocated": true,
+    "status": "PASS"
+  }
+}

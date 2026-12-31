@@ -1,0 +1,46 @@
+{
+  "scenario_id": "CRISIS-05-TWO-MODULES",
+  "title": "Dual Subsystem Failure (50% -> 100% Integrity)",
+  "target_module": "AllSubsystems",
+  "description": "CpuCore (FCFS convoy) and MemoryCore (Worst Fit waste) are both failing while DeadlockCore and SyncCore are healthy.",
+  "system_integrity_before": 50,
+  "modules": {
+    "CpuCore": {
+      "status": "FAIL",
+      "initial_broken_state": {
+        "algorithm": "FCFS",
+        "time_quantum": 0,
+        "processes": [
+          { "id": 1, "name": "P1_Heavy", "arrivalTime": 0, "burstTime": 10, "priority": 3 },
+          { "id": 2, "name": "P2_Ping",  "arrivalTime": 0, "burstTime": 1,  "priority": 1 },
+          { "id": 3, "name": "P3_Flush", "arrivalTime": 0, "burstTime": 2,  "priority": 2 }
+        ]
+      },
+      "expected_recovery": {
+        "recommended_time_quantum": 2,
+        "max_allowed_avg_waiting_time": 3.5
+      }
+    },
+    "MemoryCore": {
+      "status": "FAIL",
+      "initial_broken_state": {
+        "allocation_strategy": "WorstFit",
+        "free_blocks": [100, 600, 320],
+        "incoming_request": { "processId": 1, "requestedSize": 300 }
+      },
+      "fault_condition": {
+        "subsequent_request": { "processId": 2, "requestedSize": 500 }
+      },
+      "expected_recovery": {
+        "max_allowed_block_waste": 50
+      }
+    },
+    "DeadlockCore": {
+      "status": "PASS"
+    },
+    "SyncCore": {
+      "status": "PASS"
+    }
+  },
+  "system_integrity_after_fix": 100
+}

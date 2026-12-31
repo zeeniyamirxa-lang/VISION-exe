@@ -1,0 +1,27 @@
+{
+  "scenario_id": "CRISIS-01-CPU-CONVOY",
+  "title": "CPU Scheduling Convoy Effect",
+  "target_module": "CpuCore",
+  "description": "A heavy batch job is queued ahead of short interactive recovery tasks at t=0 under FCFS.",
+  "initial_broken_state": {
+    "algorithm": "FCFS",
+    "time_quantum": 0,
+    "processes": [
+      { "id": 1, "name": "P1_HeavyBatch", "arrivalTime": 0, "burstTime": 10, "priority": 3 },
+      { "id": 2, "name": "P2_HealthPing", "arrivalTime": 0, "burstTime": 1,  "priority": 1 },
+      { "id": 3, "name": "P3_LogFlush",   "arrivalTime": 0, "burstTime": 2,  "priority": 2 }
+    ]
+  },
+  "fault_condition": {
+    "symptom": "Convoy effect causes short tasks P2 and P3 to wait behind P1.",
+    "broken_avg_waiting_time": 7.0,
+    "status": "FAIL"
+  },
+  "expected_recovery": {
+    "valid_algorithms": ["SJF", "Priority", "RoundRobin"],
+    "recommended_time_quantum": 2,
+    "max_allowed_avg_waiting_time": 3.5,
+    "expected_sjf_avg_waiting_time": 1.33,
+    "status": "PASS"
+  }
+}
